@@ -1,0 +1,202 @@
+import React from 'react';
+import { 
+  MapPin, 
+  Clock, 
+  CheckCircle, 
+  AlertTriangle,
+  Users,
+  TrendingUp
+} from 'lucide-react';
+import { mockReports, mockAnalytics } from '../../data/mockData';
+
+interface AdminDashboardProps {
+  onNavigate?: (view: string) => void;
+}
+
+const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
+  const pendingReports = mockReports.filter(r => r.status === 'Pending').length;
+  const assignedReports = mockReports.filter(r => r.status === 'Assigned').length;
+  const inProgressReports = mockReports.filter(r => r.status === 'In Progress').length;
+  const resolvedReports = mockReports.filter(r => r.status === 'Resolved').length;
+
+  const stats = [
+    {
+      label: 'Total Reports',
+      value: mockAnalytics.totalReports,
+      icon: MapPin,
+      color: 'bg-blue-600',
+      change: '+12%'
+    },
+    {
+      label: 'Pending',
+      value: pendingReports,
+      icon: Clock,
+      color: 'bg-orange-600',
+      change: '+5%'
+    },
+    {
+      label: 'In Progress',
+      value: inProgressReports,
+      icon: AlertTriangle,
+      color: 'bg-yellow-600',
+      change: '-2%'
+    },
+    {
+      label: 'Resolved',
+      value: resolvedReports,
+      icon: CheckCircle,
+      color: 'bg-green-600',
+      change: '+18%'
+    }
+  ];
+
+  const highPriorityReports = mockReports
+    .filter(r => r.severity >= 8 && r.status !== 'Resolved')
+    .sort((a, b) => b.severity - a.severity);
+
+  return (
+    <div className="max-w-[1920px] mx-auto p-6 space-y-6 animate-fade-in">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 animate-slide-up">Admin Dashboard</h1>
+          <p className="text-gray-600 mt-1">Monitor and manage waste reports across the city</p>
+        </div>
+        <div className="text-right">
+          <p className="text-sm text-gray-500">Last updated</p>
+          <p className="text-lg font-semibold text-gray-900">
+            {new Date().toLocaleTimeString()}
+          </p>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {stats.map((stat, index) => (
+          <div key={index} className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-lg hover:scale-105 transition-all duration-300 animate-fade-in-up group" style={{ animationDelay: `${index * 100}ms` }}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">{stat.label}</p>
+                <p className="text-3xl font-bold text-gray-900 mt-2 group-hover:scale-110 transition-transform duration-300 counter-animation">{stat.value}</p>
+              </div>
+              <div className={`${stat.color} p-3 rounded-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300`}>
+                <stat.icon className="h-6 w-6 text-white" />
+              </div>
+            </div>
+            <div className="flex items-center mt-4">
+              <TrendingUp className="h-4 w-4 text-green-500 group-hover:translate-y-[-2px] transition-transform duration-300" />
+              <span className="text-sm text-green-500 ml-1">{stat.change}</span>
+              <span className="text-sm text-gray-500 ml-1">vs last month</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* High Priority Reports */}
+        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border hover:shadow-lg transition-shadow duration-300 animate-slide-up animation-delay-200">
+          <div className="p-6 border-b border-gray-200">
+            <h2 className="text-xl font-semibold text-gray-900">High Priority Reports</h2>
+            <p className="text-gray-600 mt-1">Reports requiring immediate attention</p>
+          </div>
+          <div className="divide-y divide-gray-200">
+            {highPriorityReports.slice(0, 5).map((report) => (
+              <div key={report.id} className="p-6 hover:bg-gray-50 hover:scale-[1.02] transition-all duration-300 group">
+                <div className="flex items-start justify-between">
+                  <div className="flex space-x-4">
+                    <img
+                      src={report.imageUrl}
+                      alt="Waste report"
+                      className="w-16 h-16 rounded-lg object-cover group-hover:scale-110 transition-transform duration-300"
+                    />
+                    <div>
+                      <h3 className="font-medium text-gray-900 group-hover:text-green-600 transition-colors duration-300">{report.location.address}</h3>
+                      <p className="text-sm text-gray-600 mt-1">{report.description}</p>
+                      <div className="flex items-center space-x-4 mt-2">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          report.wasteType === 'Medical' 
+                            ? 'bg-red-100 text-red-800'
+                            : report.wasteType === 'E-Waste'
+                            ? 'bg-purple-100 text-purple-800'
+                            : 'bg-gray-100 text-gray-800'
+                        }`}>
+                          {report.wasteType}
+                        </span>
+                        <span className="text-sm text-gray-500">
+                          Severity: {report.severity}/10
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      report.status === 'Pending'
+                        ? 'bg-orange-100 text-orange-800'
+                        : report.status === 'Assigned'
+                        ? 'bg-blue-100 text-blue-800'
+                        : 'bg-yellow-100 text-yellow-800'
+                    }`}>
+                      {report.status}
+                    </span>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {new Date(report.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl shadow-sm border p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Quick Actions</h2>
+            <div className="space-y-3">
+              <button
+                onClick={() => onNavigate?.('reports')}
+                className="w-full bg-green-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-green-700 transition-colors"
+              >
+                View All Reports
+              </button>
+              <button
+                onClick={() => onNavigate?.('workers')}
+                className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 transition-colors"
+              >
+                Manage Workers
+              </button>
+              <button
+                onClick={() => onNavigate?.('analytics')}
+                className="w-full bg-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-purple-700 transition-colors"
+              >
+                Generate Report
+              </button>
+            </div>
+          </div>
+
+          {/* Zone Performance */}
+          <div className="bg-white rounded-xl shadow-sm border p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Zone Performance</h2>
+            <div className="space-y-3">
+              {Object.entries(mockAnalytics.reportsByZone).map(([zone, count]) => (
+                <div key={zone} className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">{zone}</span>
+                  <div className="flex items-center space-x-2">
+                    <div className="w-20 bg-gray-200 rounded-full h-2">
+                      <div 
+                        className="bg-green-600 h-2 rounded-full"
+                        style={{ width: `${(count / 60) * 100}%` }}
+                      ></div>
+                    </div>
+                    <span className="text-sm font-medium text-gray-900">{count}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AdminDashboard;
