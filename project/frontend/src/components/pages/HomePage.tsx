@@ -15,11 +15,14 @@ import TestimonialSlider from '../common/TestimonialSlider';
 
 import AnimatedBackground from '../common/AnimatedBackground';
 
+import { UserRole } from '../../types';
+
 interface HomePageProps {
   onNavigate?: (view: string) => void;
+  userRole?: UserRole;
 }
 
-const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
+const HomePage: React.FC<HomePageProps> = ({ onNavigate, userRole = 'citizen' }) => {
   const features = [
     {
       icon: Smartphone,
@@ -71,15 +74,21 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center animate-slide-up animation-delay-400">
               <button
-                onClick={() => onNavigate?.('report')}
-                className="bg-white text-green-600 px-8 py-4 rounded-lg font-semibold text-lg hover:bg-gray-100 hover:scale-105 hover:shadow-lg transition-all duration-300 flex items-center justify-center space-x-2 group"
+                onClick={() => {
+                  if (userRole === 'citizen' || userRole === '') {
+                    onNavigate?.('report');
+                  } else {
+                    alert('Report Waste feature is only available for citizens.');
+                  }
+                }}
+                className="bg-white text-green-600 px-6 sm:px-8 py-4 rounded-lg font-semibold text-base sm:text-lg hover:bg-gray-100 hover:scale-105 hover:shadow-lg transition-all duration-300 flex items-center justify-center space-x-2 group"
               >
                 <MapPin className="h-5 w-5" />
                 <span>Report Waste Now</span>
               </button>
               <button
                 onClick={() => onNavigate?.('about')}
-                className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-white hover:text-green-600 hover:scale-105 hover:shadow-lg transition-all duration-300"
+                className="border-2 border-white text-white px-6 sm:px-8 py-4 rounded-lg font-semibold text-base sm:text-lg hover:bg-white hover:text-green-600 hover:scale-105 hover:shadow-lg transition-all duration-300"
               >
                 Learn More
               </button>
@@ -262,7 +271,13 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
                   Join thousands of citizens making their communities cleaner
                 </p>
                 <button
-                  onClick={() => onNavigate?.('report')}
+                  onClick={() => {
+                    if (userRole === 'citizen' || userRole === '') {
+                      onNavigate?.('report');
+                    } else {
+                      alert('Report Waste feature is only available for citizens.');
+                    }
+                  }}
                   className="bg-green-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-green-700 hover:scale-105 hover:shadow-lg transition-all duration-300 flex items-center space-x-2 mx-auto group"
                 >
                   <span>Report Waste Now</span>

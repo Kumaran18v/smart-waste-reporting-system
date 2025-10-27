@@ -36,3 +36,16 @@ export interface Analytics {
   reportsByZone: Record<string, number>;
   monthlyTrends: Array<{ month: string; reports: number; resolved: number }>;
 }
+
+export interface User {
+  id?: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  picture?: string;
+  provider?: 'google' | 'demo' | string;
+  rewardPoints?: number;
+  role?: 'citizen' | 'admin' | 'worker';
+}
+
+export type UserRole = 'citizen' | 'admin' | 'worker';

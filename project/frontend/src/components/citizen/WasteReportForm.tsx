@@ -9,10 +9,12 @@ import {
 } from 'lucide-react';
 import { useLocation } from '../../hooks/useLocation';
 import { classifyWaste } from '../../utils/aiClassification';
+import { submitReport } from '../../utils/api';
+import { User } from '../../types';
 
 interface WasteReportFormProps {
   onReportSubmit: (report: any) => void;
-  user: any;
+  user: User;
 }
 
 const WasteReportForm: React.FC<WasteReportFormProps> = ({ onReportSubmit, user }) => {
@@ -80,47 +82,134 @@ const WasteReportForm: React.FC<WasteReportFormProps> = ({ onReportSubmit, user 
       const classification = await classifyWaste(formData.image);
       setClassifying(false);
 
-      // Create report
-      const report = {
-        id: Date.now().toString(),
-        ...formData,
-        location: useManualAddress ? {
-          lat: 0,
-          lng: 0,
-          address: manualAddress,
-          accuracy: 0,
-          timestamp: Date.now()
-        } : location,
-        imageUrl: imagePreview, // In real app, upload to cloud storage
+      // Prepare report data for backend
+      const reportData = {
+        citizenName: formData.citizenName,
+        citizenPhone: formData.citizenPhone,
+        description: formData.description,
         wasteType: classification.wasteType,
         severity: classification.severity,
         confidence: classification.confidence,
-        status: 'Pending' as const,
-        createdAt: new Date(),
-        updatedAt: new Date()
+        location: useManualAddress ? {
+          address: manualAddress,
+          coordinates: [0, 0], // Manual address coordinates
+          accuracy: 0,
+          timestamp: new Date().toISOString()
+        } : {
+          address: location.address,
+          coordinates: [location.lng, location.lat], // GeoJSON format: [lng, lat]
+          accuracy: location.accuracy,
+          timestamp: location.timestamp ? new Date(location.timestamp).toISOString() : new Date().toISOString()
+        }
       };
 
-      onReportSubmit(report);
-      setSubmitted(true);
-      
-      // Reset form
-      setTimeout(() => {
-        setFormData({
-          citizenName: '',
-          citizenPhone: '',
-          description: '',
-          image: null
+      // Create FormData for file upload
+      const formDataToSend = new FormData();
+      formDataToSend.append('image', formData.image);
+      Object.keys(reportData).forEach(key => {
+        if (key === 'location') {
+          formDataToSend.append(key, JSON.stringify(reportData[key]));
+        } else {
+          formDataToSend.append(key, reportData[key]);
+        }
+      });
+
+      // Submit to backend
+      try {
+        const response = await fetch(`${import.meta.env.PROD ? 'https://smart-waste-reporting-system.onrender.com' : 'http://localhost:5000'}/api/reports`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token') || ''}`,
+          },
+          body: formDataToSend,
         });
-        setImagePreview(null);
-        setSubmitted(false);
-        setSubmitting(false);
-        setManualAddress('');
-        setUseManualAddress(false);
-        clearLocation();
-      }, 2000);
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || 'Failed to submit report');
+        }
+
+        const result = await response.json();
+        console.log('Report submitted successfully:', result);
+
+        // Create local report for display
+        const report = {
+          id: result.data.report._id,
+          ...formData,
+          location: reportData.location,
+          imageUrl: imagePreview,
+          wasteType: classification.wasteType,
+          severity: classification.severity,
+          confidence: classification.confidence,
+          status: 'Pending' as const,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+
+        onReportSubmit(report);
+        setSubmitted(true);
+        
+        // Reset form
+        setTimeout(() => {
+          setFormData({
+            citizenName: '',
+            citizenPhone: '',
+            description: '',
+            image: null
+          });
+          setImagePreview(null);
+          setSubmitted(false);
+          setSubmitting(false);
+          setManualAddress('');
+          setUseManualAddress(false);
+          clearLocation();
+        }, 3000);
+
+      } catch (error) {
+        console.error('Backend submission error:', error);
+        // Fallback to local submission if backend fails
+        alert('Backend connection failed. Saving locally.');
+        const report = {
+          id: Date.now().toString(),
+          ...formData,
+          location: useManualAddress ? {
+            lat: 0,
+            lng: 0,
+            address: manualAddress,
+            accuracy: 0,
+            timestamp: Date.now()
+          } : location,
+          imageUrl: imagePreview,
+          wasteType: classification.wasteType,
+          severity: classification.severity,
+          confidence: classification.confidence,
+          status: 'Pending' as const,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+
+        onReportSubmit(report);
+        setSubmitted(true);
+        
+        setTimeout(() => {
+          setFormData({
+            citizenName: '',
+            citizenPhone: '',
+            description: '',
+            image: null
+          });
+          setImagePreview(null);
+          setSubmitted(false);
+          setSubmitting(false);
+          setManualAddress('');
+          setUseManualAddress(false);
+          clearLocation();
+        }, 3000);
+      }
 
     } catch (error) {
       console.error('Error submitting report:', error);
+      alert('Failed to submit report. Please try again.');
       setSubmitting(false);
       setClassifying(false);
     }
@@ -143,21 +232,21 @@ const WasteReportForm: React.FC<WasteReportFormProps> = ({ onReportSubmit, user 
 
   return (
     <div className="max-w-2xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden animate-fade-in-up hover:shadow-xl transition-shadow duration-300">
-      <div className="bg-gradient-to-r from-green-600 to-green-700 px-6 py-4 animate-gradient">
-        <h2 className="text-2xl font-bold text-white">Report Waste Issue</h2>
-        <p className="text-green-100">Help keep your community clean • Earn 10 reward points per report!</p>
+      <div className="bg-gradient-to-r from-green-600 to-green-700 px-4 sm:px-6 py-4 animate-gradient">
+        <h2 className="text-xl sm:text-2xl font-bold text-white">Report Waste Issue</h2>
+        <p className="text-sm sm:text-base text-green-100">Help keep your community clean • Earn 10 reward points per report!</p>
       </div>
       
-      <form onSubmit={handleSubmit} className="p-6 space-y-6">
+      <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-6">
         {/* User Welcome */}
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-          <p className="text-green-800">
+        <div className="bg-green-50 border border-green-200 rounded-lg p-3 sm:p-4">
+          <p className="text-sm sm:text-base text-green-800">
             Welcome back, <strong>{user.name}</strong>! You have <strong>{user.rewardPoints}</strong> reward points.
           </p>
         </div>
         
         {/* Personal Information */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Your Name
@@ -219,34 +308,38 @@ const WasteReportForm: React.FC<WasteReportFormProps> = ({ onReportSubmit, user 
             {!useManualAddress ? (
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => getCurrentLocation(true)}
-                    disabled={locationLoading}
-                    className="flex items-center space-x-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 transition-all duration-300 group"
-                  >
-                    {locationLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
+                    <button
+                      type="button"
+                      onClick={() => getCurrentLocation(true)}
+                      disabled={locationLoading}
+                      className="flex items-center space-x-2 bg-green-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-green-700 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 transition-all duration-300 group text-sm"
+                    >
+                      {locationLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <MapPin className="h-4 w-4 group-hover:bounce" />
+                      )}
+                      <span className="hidden sm:inline">
+                        {locationLoading 
+                          ? `Getting Location${retryCount > 0 ? ` (${retryCount + 1}/3)` : ''}...` 
+                          : 'Get High Accuracy Location'
+                        }
+                      </span>
+                      <span className="sm:hidden">
+                        {locationLoading ? 'Loading...' : 'GPS High'}
+                      </span>
+                    </button>
+                    
+                    <button
+                      type="button"
+                      onClick={() => getCurrentLocation(false)}
+                      disabled={locationLoading}
+                      className="flex items-center space-x-2 bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg hover:bg-blue-700 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 transition-all duration-300 group text-sm"
+                    >
                       <MapPin className="h-4 w-4 group-hover:bounce" />
-                    )}
-                    <span>
-                      {locationLoading 
-                        ? `Getting Location${retryCount > 0 ? ` (${retryCount + 1}/3)` : ''}...` 
-                        : 'Get High Accuracy Location'
-                      }
-                    </span>
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => getCurrentLocation(false)}
-                    disabled={locationLoading}
-                    className="flex items-center space-x-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 transition-all duration-300 group"
-                  >
-                    <MapPin className="h-4 w-4 group-hover:bounce" />
-                    <span>Quick Location</span>
-                  </button>
+                      <span className="hidden sm:inline">Quick Location</span>
+                      <span className="sm:hidden">Quick</span>
+                    </button>
                   
                   {location && (
                     <button
@@ -438,8 +531,8 @@ const WasteReportForm: React.FC<WasteReportFormProps> = ({ onReportSubmit, user 
         {/* Submit Button */}
         <button
           type="submit"
-          disabled={submitting || !location || !formData.image}
-          className="w-full bg-green-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-green-700 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center space-x-2 transition-all duration-300 group"
+          disabled={submitting || (!location && !useManualAddress) || !formData.image}
+          className="w-full bg-green-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-green-700 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center space-x-2 transition-all duration-300 group text-sm sm:text-base"
         >
           {submitting ? (
             <Loader2 className="h-4 w-4 animate-spin" />

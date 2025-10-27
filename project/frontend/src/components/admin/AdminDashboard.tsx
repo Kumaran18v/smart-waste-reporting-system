@@ -55,11 +55,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
     .sort((a, b) => b.severity - a.severity);
 
   return (
-    <div className="max-w-[1920px] mx-auto p-6 space-y-6 animate-fade-in">
-      <div className="flex justify-between items-center">
+    <div className="max-w-[1920px] mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 animate-slide-up">Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Monitor and manage waste reports across the city</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 animate-slide-up">Admin Dashboard</h1>
+          <p className="text-sm sm:text-base text-gray-600 mt-1">Monitor and manage waste reports across the city</p>
         </div>
         <div className="text-right">
           <p className="text-sm text-gray-500">Last updated</p>
@@ -70,22 +70,22 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {stats.map((stat, index) => (
-          <div key={index} className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-lg hover:scale-105 transition-all duration-300 animate-fade-in-up group" style={{ animationDelay: `${index * 100}ms` }}>
+          <div key={index} className="bg-white rounded-xl shadow-sm border p-4 sm:p-6 hover:shadow-lg hover:scale-105 transition-all duration-300 animate-fade-in-up group" style={{ animationDelay: `${index * 100}ms` }}>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2 group-hover:scale-110 transition-transform duration-300 counter-animation">{stat.value}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600">{stat.label}</p>
+                <p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-2 group-hover:scale-110 transition-transform duration-300 counter-animation">{stat.value}</p>
               </div>
-              <div className={`${stat.color} p-3 rounded-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300`}>
-                <stat.icon className="h-6 w-6 text-white" />
+              <div className={`${stat.color} p-2 sm:p-3 rounded-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300`}>
+                <stat.icon className="h-5 sm:h-6 w-5 sm:w-6 text-white" />
               </div>
             </div>
-            <div className="flex items-center mt-4">
-              <TrendingUp className="h-4 w-4 text-green-500 group-hover:translate-y-[-2px] transition-transform duration-300" />
-              <span className="text-sm text-green-500 ml-1">{stat.change}</span>
-              <span className="text-sm text-gray-500 ml-1">vs last month</span>
+            <div className="flex items-center mt-3 sm:mt-4">
+              <TrendingUp className="h-3 sm:h-4 w-3 sm:w-4 text-green-500 group-hover:translate-y-[-2px] transition-transform duration-300" />
+              <span className="text-xs sm:text-sm text-green-500 ml-1">{stat.change}</span>
+              <span className="text-xs sm:text-sm text-gray-500 ml-1 hidden sm:inline">vs last month</span>
             </div>
           </div>
         ))}
