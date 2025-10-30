@@ -31,7 +31,7 @@ const UserSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['citizen', 'admin', 'agent'],
+    enum: ['citizen', 'admin', 'worker'],
     default: 'citizen'
   },
   rewardPoints: {
