@@ -45,8 +45,8 @@ const validateUserRegistration = [
   
   body('role')
     .optional()
-    .isIn(['citizen', 'admin', 'agent'])
-    .withMessage('Role must be citizen, admin, or agent'),
+    .isIn(['citizen', 'admin', 'agent', 'worker'])
+    .withMessage('Role must be citizen, admin, agent, or worker'),
   
   handleValidationErrors
 ];

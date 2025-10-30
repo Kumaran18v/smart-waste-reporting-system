@@ -31,7 +31,7 @@ router.post('/',
         });
       }
 
-      const {
+      let {
         citizenName,
         citizenPhone,
         description,
@@ -41,9 +41,18 @@ router.post('/',
         location
       } = req.body;
 
+      // Parse location if sent as JSON string via multipart/form-data
+      if (typeof location === 'string') {
+        try {
+          location = JSON.parse(location);
+        } catch (e) {
+          return res.status(400).json({ success: false, message: 'Invalid location payload' });
+        }
+      }
+
       // Parse location coordinates if they're strings
       let coordinates = location.coordinates;
-      if (typeof coordinates[0] === 'string') {
+      if (coordinates && typeof coordinates[0] === 'string') {
         coordinates = coordinates.map(coord => parseFloat(coord));
       }
 
@@ -129,7 +138,7 @@ router.post('/',
 // @access  Private (Admin/Agent)
 router.get('/', 
   protect, 
-  authorize('admin', 'agent'), 
+  authorize('admin', 'worker'), 
   validatePagination,
   validateDateRange,
   validateLocationQuery,
@@ -193,8 +202,8 @@ router.get('/',
         };
       }
 
-      // If agent, only show their assigned reports
-      if (req.user.role === 'agent') {
+      // If worker, only show their assigned reports
+      if (req.user.role === 'worker') {
         query.assignedAgentId = req.user.id;
       }
 
@@ -306,7 +315,7 @@ router.get('/:id', protect, validateMongoId(), async (req, res) => {
 // @access  Private (Admin/Agent)
 router.put('/:id', 
   protect, 
-  authorize('admin', 'agent'), 
+  authorize('admin', 'worker'), 
   validateMongoId(),
   validateReportUpdate,
   async (req, res) => {
@@ -320,8 +329,8 @@ router.put('/:id',
         });
       }
 
-      // Check if agent can only update their assigned reports
-      if (req.user.role === 'agent' && 
+      // Check if worker can only update their assigned reports
+      if (req.user.role === 'worker' && 
           (!report.assignedAgentId || report.assignedAgentId.toString() !== req.user.id)) {
         return res.status(403).json({
           success: false,
@@ -335,16 +344,16 @@ router.put('/:id',
       if (status) {
         if (status === 'Assigned' && assignedAgentId && req.user.role === 'admin') {
           const agent = await User.findById(assignedAgentId);
-          if (!agent || agent.role !== 'agent') {
+          if (!agent || (agent.role !== 'agent' && agent.role !== 'worker')) {
             return res.status(400).json({
               success: false,
               message: 'Invalid agent ID'
             });
           }
           report.assignToAgent(assignedAgentId, agent.name);
-        } else if (status === 'In Progress' && req.user.role === 'agent') {
+        } else if (status === 'In Progress' && (req.user.role === 'agent' || req.user.role === 'worker')) {
           report.startWork();
-        } else if (status === 'Resolved' && req.user.role === 'agent') {
+        } else if (status === 'Resolved' && (req.user.role === 'agent' || req.user.role === 'worker')) {
           if (!completionNotes) {
             return res.status(400).json({
               success: false,
