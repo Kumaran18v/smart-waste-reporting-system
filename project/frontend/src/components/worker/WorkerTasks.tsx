@@ -10,6 +10,7 @@ import {
   User
 } from 'lucide-react';
 import { mockReports } from '../../data/mockData';
+import { updateReportStatus } from '../../utils/api';
 
 interface WorkerTasksProps {
   onNavigate?: (view: string) => void;
@@ -24,9 +25,23 @@ const WorkerTasks: React.FC<WorkerTasksProps> = ({ onNavigate }) => {
     (report.status === 'Assigned' || report.status === 'In Progress')
   );
 
-  const handleStatusUpdate = (taskId: string, newStatus: 'In Progress' | 'Resolved') => {
-    // In a real app, this would update the database
-    console.log(`Updating task ${taskId} to ${newStatus}`);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const handleStatusUpdate = async (taskId: string, newStatus: 'In Progress' | 'Resolved') => {
+    try {
+      setBusy(taskId + newStatus);
+      if (newStatus === 'In Progress') {
+        await updateReportStatus(taskId, { status: 'In Progress' });
+      } else {
+        await updateReportStatus(taskId, { status: 'Resolved', completionNotes: 'Completed by worker' });
+      }
+      // Simple success feedback
+      alert(`Task ${taskId} marked as ${newStatus}`);
+    } catch (e: any) {
+      alert(e.message || 'Failed to update task');
+    } finally {
+      setBusy(null);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -166,35 +181,44 @@ const WorkerTasks: React.FC<WorkerTasksProps> = ({ onNavigate }) => {
                   </div>
                   
                   {/* Action Buttons */}
-                  <div className="flex items-center space-x-3 mt-4">
+                  <div className="flex flex-wrap gap-2 mt-4">
                     {task.status === 'Assigned' && (
                       <button
                         onClick={() => handleStatusUpdate(task.id, 'In Progress')}
-                        className="bg-yellow-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-yellow-700 transition-colors flex items-center space-x-2"
+                        disabled={busy === task.id + 'In Progress'}
+                        className="bg-yellow-600 text-white px-3 sm:px-4 py-2 rounded-lg font-medium hover:bg-yellow-700 transition-colors flex items-center space-x-2 disabled:opacity-50"
                       >
                         <AlertCircle className="h-4 w-4" />
-                        <span>Start Task</span>
+                        <span>{busy === task.id + 'In Progress' ? 'Starting...' : 'Start Task'}</span>
                       </button>
                     )}
                     
                     {task.status === 'In Progress' && (
                       <button
                         onClick={() => handleStatusUpdate(task.id, 'Resolved')}
-                        className="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center space-x-2"
+                        disabled={busy === task.id + 'Resolved'}
+                        className="bg-green-600 text-white px-3 sm:px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition-colors flex items-center space-x-2 disabled:opacity-50"
                       >
                         <CheckCircle className="h-4 w-4" />
-                        <span>Mark Complete</span>
+                        <span>{busy === task.id + 'Resolved' ? 'Completing...' : 'Mark Complete'}</span>
                       </button>
                     )}
                     
-                    <button className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                    <button className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors flex items-center space-x-2">
                       <Navigation className="h-4 w-4" />
                       <span>Get Directions</span>
                     </button>
                     
-                    <button className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors flex items-center space-x-2">
+                    <button className="bg-gray-100 text-gray-700 px-3 sm:px-4 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors flex items-center space-x-2">
                       <Camera className="h-4 w-4" />
                       <span>Add Photo</span>
+                    </button>
+
+                    <button
+                      onClick={() => setSelectedTask(selectedTask === task.id ? null : task.id)}
+                      className="bg-white border px-3 sm:px-4 py-2 rounded-lg font-medium hover:bg-gray-50 transition-colors"
+                    >
+                      {selectedTask === task.id ? 'Hide Details' : 'View Details'}
                     </button>
                   </div>
                 </div>

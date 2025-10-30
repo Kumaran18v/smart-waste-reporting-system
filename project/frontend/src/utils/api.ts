@@ -112,3 +112,28 @@ export const submitReport = async (data: any) => {
   }
   return res.json();
 };
+
+// Update report (assign/start/resolve)
+export const updateReportStatus = async (
+  reportId: string,
+  body: Record<string, any>
+) => {
+  const token = getToken();
+  const res = await fetch(`${API_BASE_URL}/api/reports/${reportId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.message || "Failed to update report");
+  }
+  return res.json();
+};
+
+export const assignReportToAgent = async (reportId: string, agentId: string) => {
+  return updateReportStatus(reportId, { status: 'Assigned', assignedAgentId: agentId });
+};

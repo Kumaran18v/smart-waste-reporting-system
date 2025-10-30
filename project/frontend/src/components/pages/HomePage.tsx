@@ -72,7 +72,7 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, userRole = 'citizen' })
             <p className="text-xl md:text-2xl mb-8 text-green-100 max-w-3xl mx-auto animate-slide-up animation-delay-200">
               Empowering citizens to create cleaner communities through technology-driven waste management
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center animate-slide-up animation-delay-400">
+            <div className="flex flex-col sm:flex-row gap-4 justify-center animate-slide-up animation-delay-400 px-4">
               <button
                 onClick={() => {
                   if (userRole === 'citizen' || userRole === '') {
@@ -81,14 +81,14 @@ const HomePage: React.FC<HomePageProps> = ({ onNavigate, userRole = 'citizen' })
                     alert('Report Waste feature is only available for citizens.');
                   }
                 }}
-                className="bg-white text-green-600 px-6 sm:px-8 py-4 rounded-lg font-semibold text-base sm:text-lg hover:bg-gray-100 hover:scale-105 hover:shadow-lg transition-all duration-300 flex items-center justify-center space-x-2 group"
+                className="bg-white text-green-600 w-full sm:w-auto px-6 sm:px-8 py-4 rounded-lg font-semibold text-base sm:text-lg hover:bg-gray-100 hover:scale-105 hover:shadow-lg transition-all duration-300 flex items-center justify-center space-x-2 group"
               >
                 <MapPin className="h-5 w-5" />
                 <span>Report Waste Now</span>
               </button>
               <button
                 onClick={() => onNavigate?.('about')}
-                className="border-2 border-white text-white px-6 sm:px-8 py-4 rounded-lg font-semibold text-base sm:text-lg hover:bg-white hover:text-green-600 hover:scale-105 hover:shadow-lg transition-all duration-300"
+                className="border-2 border-white text-white w-full sm:w-auto px-6 sm:px-8 py-4 rounded-lg font-semibold text-base sm:text-lg hover:bg-white hover:text-green-600 hover:scale-105 hover:shadow-lg transition-all duration-300"
               >
                 Learn More
               </button>

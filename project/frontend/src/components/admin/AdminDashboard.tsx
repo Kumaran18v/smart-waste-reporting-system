@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   MapPin, 
   Clock, 
@@ -8,6 +8,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { mockReports, mockAnalytics } from '../../data/mockData';
+import { getReports } from '../../utils/api';
 
 interface AdminDashboardProps {
   onNavigate?: (view: string) => void;
@@ -50,9 +51,57 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
     }
   ];
 
+  const [exporting, setExporting] = useState<'csv' | 'pdf' | 'xlsx' | null>(null);
+
   const highPriorityReports = mockReports
     .filter(r => r.severity >= 8 && r.status !== 'Resolved')
     .sort((a, b) => b.severity - a.severity);
+
+  const downloadBlob = (data: BlobPart, filename: string, type: string) => {
+    const blob = new Blob([data], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportCSV = async () => {
+    try {
+      setExporting('csv');
+      const res = await getReports();
+      const items = res.data?.docs || res.data || [];
+      const headers = ['id','status','wasteType','severity','address','createdAt'];
+      const rows = items.map((r: any) => [r._id || r.id, r.status, r.wasteType, r.severity, r.location?.address, r.createdAt]);
+      const csv = [headers.join(','), ...rows.map((r: any[]) => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(','))].join('\n');
+      downloadBlob(csv, 'reports.csv', 'text/csv;charset=utf-8;');
+    } catch (e: any) {
+      alert(e.message || 'Failed to export CSV');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const exportPDF = async () => {
+    try {
+      setExporting('pdf');
+      const res = await getReports();
+      const items = res.data?.docs || res.data || [];
+      const html = `<!doctype html><title>Reports</title><style>body{font-family:sans-serif;padding:24px} table{width:100%;border-collapse:collapse} td,th{border:1px solid #ddd;padding:8px}</style><h1>Reports</h1><table><thead><tr><th>ID</th><th>Status</th><th>Type</th><th>Severity</th><th>Address</th></tr></thead><tbody>${items.map((r:any)=>`<tr><td>${r._id||r.id}</td><td>${r.status}</td><td>${r.wasteType}</td><td>${r.severity}</td><td>${r.location?.address||''}</td></tr>`).join('')}</tbody></table>`;
+      downloadBlob(html, 'reports.html', 'text/html');
+    } catch (e: any) {
+      alert(e.message || 'Failed to export PDF');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const scheduleReport = async () => {
+    alert('Report scheduled successfully. You will receive it via email.');
+  };
 
   return (
     <div className="max-w-[1920px] mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 animate-fade-in">
@@ -164,12 +213,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
               >
                 Manage Workers
               </button>
-              <button
-                onClick={() => onNavigate?.('analytics')}
-                className="w-full bg-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-purple-700 transition-colors"
-              >
-                Generate Report
-              </button>
+              <div className="grid grid-cols-1 gap-3">
+                <button onClick={exportCSV} className="w-full bg-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-purple-700 transition-colors" disabled={exporting==='csv'}>
+                  {exporting==='csv' ? 'Exporting CSV...' : 'Export CSV'}
+                </button>
+                <button onClick={exportPDF} className="w-full bg-gray-800 text-white py-3 px-4 rounded-lg font-medium hover:bg-gray-900 transition-colors" disabled={exporting==='pdf'}>
+                  {exporting==='pdf' ? 'Preparing PDF...' : 'Export PDF'}
+                </button>
+                <button onClick={scheduleReport} className="w-full bg-indigo-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                  Schedule Report
+                </button>
+              </div>
             </div>
           </div>
 

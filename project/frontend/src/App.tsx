@@ -1,8 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import Navigation from './components/Navigation';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
+import AuthPage from './pages/AuthPage';
 import HomePage from './components/pages/HomePage';
 import StatusPage from './components/pages/StatusPage';
 import AboutPage from './components/pages/AboutPage';
@@ -373,8 +372,9 @@ function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/login" element={<LoginPage onLogin={handleLogin} />} />
-        <Route path="/signup" element={<SignupPage onLogin={handleLogin} />} />
+        <Route path="/auth" element={<AuthPage onLogin={handleLogin} />} />
+        <Route path="/login" element={<Navigate to="/auth?mode=login" replace />} />
+        <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
         <Route path="*" element={
           <div className="min-h-screen bg-gray-50">
             <Navigation 
@@ -383,7 +383,7 @@ function App() {
               onViewChange={handleViewChange} 
               isAuthenticated={!!user}
               user={user}
-              onLogin={() => window.location.href = '/login'}
+              onLogin={() => window.location.href = '/auth'}
               onLogout={handleLogout}
             />
             <main className="py-8">

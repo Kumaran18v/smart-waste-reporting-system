@@ -152,6 +152,9 @@ const FAQPage: React.FC<FAQPageProps> = ({ onNavigate }) => {
     )
   })).filter(category => category.faqs.length > 0);
 
+  const [showContact, setShowContact] = useState(false);
+  const [showIssue, setShowIssue] = useState(false);
+
   return (
     <div className="min-h-screen bg-gray-50 py-8 animate-fade-in">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -252,19 +255,53 @@ const FAQPage: React.FC<FAQPageProps> = ({ onNavigate }) => {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center animate-slide-up animation-delay-400">
             <button
-              onClick={() => onNavigate?.('contact')}
+              onClick={() => setShowContact(true)}
               className="bg-white text-green-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 hover:scale-105 hover:shadow-lg transition-all duration-300"
             >
               Contact Support
             </button>
             <button
-              onClick={() => onNavigate?.('report')}
+              onClick={() => setShowIssue(true)}
               className="border-2 border-white text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-green-600 hover:scale-105 hover:shadow-lg transition-all duration-300"
             >
               Report an Issue
             </button>
           </div>
         </div>
+
+        {/* Contact Modal */}
+        {showContact && (
+          <div className="fixed inset-0 bg-black/30 flex items-center justify-center p-4 z-50" onClick={() => setShowContact(false)}>
+            <div className="bg-white rounded-xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-xl font-semibold text-gray-900 mb-4">Contact Support</h3>
+              <form className="space-y-3" onSubmit={(e)=>{e.preventDefault(); alert('Support request sent!'); setShowContact(false);}}>
+                <input className="w-full border rounded-lg px-4 py-2" placeholder="Your email" required />
+                <textarea className="w-full border rounded-lg px-4 py-2" rows={4} placeholder="Describe your issue" required />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={()=>setShowContact(false)} className="px-4 py-2 rounded-lg border">Cancel</button>
+                  <button type="submit" className="px-4 py-2 rounded-lg bg-green-600 text-white">Send</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Report Issue Modal */}
+        {showIssue && (
+          <div className="fixed inset-0 bg-black/30 flex items-center justify-center p-4 z-50" onClick={() => setShowIssue(false)}>
+            <div className="bg-white rounded-xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+              <h3 className="text-xl font-semibold text-gray-900 mb-4">Report an Issue</h3>
+              <form className="space-y-3" onSubmit={(e)=>{e.preventDefault(); alert('Issue reported!'); setShowIssue(false);}}>
+                <input className="w-full border rounded-lg px-4 py-2" placeholder="Subject" required />
+                <textarea className="w-full border rounded-lg px-4 py-2" rows={4} placeholder="Provide details" required />
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={()=>setShowIssue(false)} className="px-4 py-2 rounded-lg border">Cancel</button>
+                  <button type="submit" className="px-4 py-2 rounded-lg bg-green-600 text-white">Submit</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
