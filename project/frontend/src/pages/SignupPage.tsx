@@ -157,6 +157,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ onLogin }) => {
                 <UserPlus className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   id="name"
+                  name="Name"
                   type="text"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -173,6 +174,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ onLogin }) => {
               </label>
               <input
                 id="email"
+                name="Email"
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -190,6 +192,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ onLogin }) => {
                 <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
                   id="phone"
+                  name="Phone"
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -207,6 +210,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ onLogin }) => {
               <div className="relative">
                 <input
                   id="password"
+                  name="Password"
                   type={showPassword ? 'text' : 'password'}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -231,6 +235,7 @@ const SignupPage: React.FC<SignupPageProps> = ({ onLogin }) => {
               <div className="relative">
                 <input
                   id="confirmPassword"
+                  name="ConfirmPassword"
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
