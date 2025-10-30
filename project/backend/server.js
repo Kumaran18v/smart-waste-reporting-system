@@ -29,7 +29,7 @@ connectDB();
 app.use(helmet());
 app.use(cors({
   origin: process.env.NODE_ENV === 'production' 
-    ? ['https://your-frontend-domain.com'] 
+    ? ['https://smart-waste-reporting-system.vercel.app/'] 
     : ['http://localhost:3000', 'http://localhost:5173'],
   credentials: true
 }));
