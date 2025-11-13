@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import Navigation from './components/Navigation';
-import UnifiedLoginModal from './components/auth/UnifiedLoginModal';
+import AuthPage from './pages/AuthPage';
 import HomePage from './components/pages/HomePage';
 import StatusPage from './components/pages/StatusPage';
 import AboutPage from './components/pages/AboutPage';
@@ -31,26 +32,71 @@ import TrashTriviaBattle from './components/games/TrashTriviaBattle';
 import RecycleRun from './components/games/RecycleRun';
 import SmartCitizenChallenge from './components/games/SmartCitizenChallenge';
 import { mockReports } from './data/mockData';
+import { User, UserRole } from './types';
 
 function App() {
   const [currentView, setCurrentView] = useState('home');
-  const [userRole, setUserRole] = useState<'citizen' | 'admin' | 'worker'>('citizen');
+  const [userRole, setUserRole] = useState<UserRole>('citizen');
   const [reports, setReports] = useState(mockReports);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [isAgentAuthenticated, setIsAgentAuthenticated] = useState(false);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+
+  // Load user from localStorage on mount
+  useEffect(() => {
+    const savedUser = localStorage.getItem('user');
+    const savedRole = localStorage.getItem('userRole');
+    const savedAuth = localStorage.getItem('isAuthenticated');
+    
+    if (savedUser && savedRole) {
+      setUser(JSON.parse(savedUser));
+      setUserRole(savedRole as UserRole);
+      if (savedRole === 'admin' && savedAuth === 'true') {
+        setIsAdminAuthenticated(true);
+      } else if (savedRole === 'worker' && savedAuth === 'true') {
+        setIsAgentAuthenticated(true);
+      }
+    }
+  }, []);
+
+  // Memoize role restrictions to avoid recreation on every render
+  const roleBasedRestrictions = useMemo(() => ({
+    'report': ['worker', 'admin'], // Workers and admins should not access report
+    'my-reports': ['worker', 'admin'], // Workers and admins should not access my-reports
+    'rewards': ['worker', 'admin'],
+    'games': ['worker', 'admin'],
+    'status': ['worker', 'admin'],
+    'about': [],
+    'contact': [],
+    'faq': [],
+    'home': [],
+    // Admin-only views
+    'dashboard': ['citizen', 'worker'],
+    'reports': ['citizen', 'worker'],
+    'workers': ['citizen', 'worker'],
+    'analytics': ['citizen', 'worker'],
+    // Worker-only views
+    'tasks': ['citizen', 'admin'],
+    'map': ['citizen', 'admin'],
+  }), []);
 
   const handleViewChange = (view: string) => {
+    // Check role restrictions
+    const restrictedRoles = roleBasedRestrictions[view];
+    if (restrictedRoles && restrictedRoles.includes(userRole)) {
+      console.warn(`Access denied: ${userRole} cannot access ${view}`);
+      return;
+    }
+
     // Check if user needs to be logged in for certain views
-    const protectedViews = ['report', 'my-reports', 'rewards', 'games'];
+    const protectedViews = ['report', 'my-reports', 'rewards', 'games', 'profile', 'tasks', 'map'];
     if (protectedViews.includes(view) && !user) {
-      setShowLoginModal(true);
+      // Will redirect via Navigation component
       return;
     }
 
     if (view.startsWith('role-')) {
-      const role = view.replace('role-', '') as 'citizen' | 'admin' | 'worker';
+      const role = view.replace('role-', '') as UserRole;
       setUserRole(role);
       
       // Set appropriate default view for each role
@@ -91,12 +137,21 @@ function App() {
     setUser(null);
     setUserRole('citizen');
     setCurrentView('home');
+    
+    // Clear localStorage
+    localStorage.removeItem('user');
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('isAuthenticated');
   };
 
-  const handleLogin = (userData: any, role: 'citizen' | 'admin' | 'worker') => {
+  const handleLogin = (userData: User, role: UserRole) => {
     setUser(userData);
     setUserRole(role);
-    setShowLoginModal(false);
+    
+    // Save to localStorage
+    localStorage.setItem('user', JSON.stringify(userData));
+    localStorage.setItem('userRole', role);
+    localStorage.setItem('isAuthenticated', 'true');
 
     // Set authentication state and view based on role
     if (role === 'admin') {
@@ -117,7 +172,7 @@ function App() {
     switch (currentView) {
       // Citizen Views
       case 'home':
-        return <HomePage onNavigate={handleViewChange} />;
+        return <HomePage onNavigate={handleViewChange} userRole={userRole} />;
       case 'status':
         return <StatusPage />;
       case 'about':
@@ -127,6 +182,14 @@ function App() {
       case 'faq':
         return <FAQPage onNavigate={handleViewChange} />;
       case 'report':
+        // Only citizens can access report form
+        if (userRole !== 'citizen') {
+          return (
+            <div className="max-w-md mx-auto bg-white rounded-xl shadow-lg p-8 text-center">
+              <p className="text-gray-600">Report Waste feature is only available for citizens.</p>
+            </div>
+          );
+        }
         return user ? (
           <WasteReportForm onReportSubmit={handleReportSubmit} user={user} />
         ) : (
@@ -307,26 +370,29 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Navigation 
-        currentView={currentView} 
-        userRole={userRole} 
-        onViewChange={handleViewChange} 
-        isAuthenticated={isAdminAuthenticated || isAgentAuthenticated}
-        user={user}
-        onLogin={() => setShowLoginModal(true)}
-        onLogout={handleLogout}
-      />
-      <main className="py-8">
-        {renderContent()}
-      </main>
-      
-      <UnifiedLoginModal
-        isOpen={showLoginModal}
-        onClose={() => setShowLoginModal(false)}
-        onLogin={handleLogin}
-      />
-    </div>
+    <Router>
+      <Routes>
+        <Route path="/auth" element={<AuthPage onLogin={handleLogin} />} />
+        <Route path="/login" element={<Navigate to="/auth?mode=login" replace />} />
+        <Route path="/signup" element={<Navigate to="/auth?mode=signup" replace />} />
+        <Route path="*" element={
+          <div className="min-h-screen bg-gray-50">
+            <Navigation 
+              currentView={currentView} 
+              userRole={userRole} 
+              onViewChange={handleViewChange} 
+              isAuthenticated={!!user}
+              user={user}
+              onLogin={() => window.location.href = '/auth'}
+              onLogout={handleLogout}
+            />
+            <main className="py-8">
+              {renderContent()}
+            </main>
+          </div>
+        } />
+      </Routes>
+    </Router>
   );
 }
 

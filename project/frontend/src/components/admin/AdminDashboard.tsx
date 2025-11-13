@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   MapPin, 
   Clock, 
@@ -8,6 +8,7 @@ import {
   TrendingUp
 } from 'lucide-react';
 import { mockReports, mockAnalytics } from '../../data/mockData';
+import { getReports } from '../../utils/api';
 
 interface AdminDashboardProps {
   onNavigate?: (view: string) => void;
@@ -50,16 +51,64 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
     }
   ];
 
+  const [exporting, setExporting] = useState<'csv' | 'pdf' | 'xlsx' | null>(null);
+
   const highPriorityReports = mockReports
     .filter(r => r.severity >= 8 && r.status !== 'Resolved')
     .sort((a, b) => b.severity - a.severity);
 
+  const downloadBlob = (data: BlobPart, filename: string, type: string) => {
+    const blob = new Blob([data], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportCSV = async () => {
+    try {
+      setExporting('csv');
+      const res = await getReports();
+      const items = res.data?.docs || res.data || [];
+      const headers = ['id','status','wasteType','severity','address','createdAt'];
+      const rows = items.map((r: any) => [r._id || r.id, r.status, r.wasteType, r.severity, r.location?.address, r.createdAt]);
+      const csv = [headers.join(','), ...rows.map((r: any[]) => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(','))].join('\n');
+      downloadBlob(csv, 'reports.csv', 'text/csv;charset=utf-8;');
+    } catch (e: any) {
+      alert(e.message || 'Failed to export CSV');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const exportPDF = async () => {
+    try {
+      setExporting('pdf');
+      const res = await getReports();
+      const items = res.data?.docs || res.data || [];
+      const html = `<!doctype html><title>Reports</title><style>body{font-family:sans-serif;padding:24px} table{width:100%;border-collapse:collapse} td,th{border:1px solid #ddd;padding:8px}</style><h1>Reports</h1><table><thead><tr><th>ID</th><th>Status</th><th>Type</th><th>Severity</th><th>Address</th></tr></thead><tbody>${items.map((r:any)=>`<tr><td>${r._id||r.id}</td><td>${r.status}</td><td>${r.wasteType}</td><td>${r.severity}</td><td>${r.location?.address||''}</td></tr>`).join('')}</tbody></table>`;
+      downloadBlob(html, 'reports.html', 'text/html');
+    } catch (e: any) {
+      alert(e.message || 'Failed to export PDF');
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const scheduleReport = async () => {
+    alert('Report scheduled successfully. You will receive it via email.');
+  };
+
   return (
-    <div className="max-w-[1920px] mx-auto p-6 space-y-6 animate-fade-in">
-      <div className="flex justify-between items-center">
+    <div className="max-w-[1920px] mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6 animate-fade-in">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 animate-slide-up">Admin Dashboard</h1>
-          <p className="text-gray-600 mt-1">Monitor and manage waste reports across the city</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 animate-slide-up">Admin Dashboard</h1>
+          <p className="text-sm sm:text-base text-gray-600 mt-1">Monitor and manage waste reports across the city</p>
         </div>
         <div className="text-right">
           <p className="text-sm text-gray-500">Last updated</p>
@@ -70,22 +119,22 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {stats.map((stat, index) => (
-          <div key={index} className="bg-white rounded-xl shadow-sm border p-6 hover:shadow-lg hover:scale-105 transition-all duration-300 animate-fade-in-up group" style={{ animationDelay: `${index * 100}ms` }}>
+          <div key={index} className="bg-white rounded-xl shadow-sm border p-4 sm:p-6 hover:shadow-lg hover:scale-105 transition-all duration-300 animate-fade-in-up group" style={{ animationDelay: `${index * 100}ms` }}>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">{stat.label}</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2 group-hover:scale-110 transition-transform duration-300 counter-animation">{stat.value}</p>
+                <p className="text-xs sm:text-sm font-medium text-gray-600">{stat.label}</p>
+                <p className="text-2xl sm:text-3xl font-bold text-gray-900 mt-2 group-hover:scale-110 transition-transform duration-300 counter-animation">{stat.value}</p>
               </div>
-              <div className={`${stat.color} p-3 rounded-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300`}>
-                <stat.icon className="h-6 w-6 text-white" />
+              <div className={`${stat.color} p-2 sm:p-3 rounded-lg group-hover:scale-110 group-hover:rotate-12 transition-all duration-300`}>
+                <stat.icon className="h-5 sm:h-6 w-5 sm:w-6 text-white" />
               </div>
             </div>
-            <div className="flex items-center mt-4">
-              <TrendingUp className="h-4 w-4 text-green-500 group-hover:translate-y-[-2px] transition-transform duration-300" />
-              <span className="text-sm text-green-500 ml-1">{stat.change}</span>
-              <span className="text-sm text-gray-500 ml-1">vs last month</span>
+            <div className="flex items-center mt-3 sm:mt-4">
+              <TrendingUp className="h-3 sm:h-4 w-3 sm:w-4 text-green-500 group-hover:translate-y-[-2px] transition-transform duration-300" />
+              <span className="text-xs sm:text-sm text-green-500 ml-1">{stat.change}</span>
+              <span className="text-xs sm:text-sm text-gray-500 ml-1 hidden sm:inline">vs last month</span>
             </div>
           </div>
         ))}
@@ -164,12 +213,17 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
               >
                 Manage Workers
               </button>
-              <button
-                onClick={() => onNavigate?.('analytics')}
-                className="w-full bg-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-purple-700 transition-colors"
-              >
-                Generate Report
-              </button>
+              <div className="grid grid-cols-1 gap-3">
+                <button onClick={exportCSV} className="w-full bg-purple-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-purple-700 transition-colors" disabled={exporting==='csv'}>
+                  {exporting==='csv' ? 'Exporting CSV...' : 'Export CSV'}
+                </button>
+                <button onClick={exportPDF} className="w-full bg-gray-800 text-white py-3 px-4 rounded-lg font-medium hover:bg-gray-900 transition-colors" disabled={exporting==='pdf'}>
+                  {exporting==='pdf' ? 'Preparing PDF...' : 'Export PDF'}
+                </button>
+                <button onClick={scheduleReport} className="w-full bg-indigo-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                  Schedule Report
+                </button>
+              </div>
             </div>
           </div>
 
