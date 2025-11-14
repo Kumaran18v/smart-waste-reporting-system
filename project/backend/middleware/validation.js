@@ -92,19 +92,35 @@ const validateReportSubmission = [
     .optional()
     .isFloat({ min: 0, max: 1 })
     .withMessage('Confidence must be between 0 and 1'),
+
+  // Optional location validation
+body('location').optional().custom((value, { req }) => {
+  if (value.address && (typeof value.address !== 'string' || value.address.length < 5 || value.address.length > 200)) {
+    throw new Error('Address must be between 5 and 200 characters');
+  }
+  if (value.coordinates) {
+    if (!Array.isArray(value.coordinates) || value.coordinates.length !== 2) {
+      throw new Error('Coordinates must be an array of [longitude, latitude]');
+    }
+    value.coordinates.forEach(coord => {
+      if (typeof coord !== 'number') throw new Error('Coordinates must be valid numbers');
+    });
+  }
+  return true;
+}),
+
+  // body('location.address')
+  //   .trim()
+  //   .isLength({ min: 5, max: 200 })
+  //   .withMessage('Address must be between 5 and 200 characters'),
   
-  body('location.address')
-    .trim()
-    .isLength({ min: 5, max: 200 })
-    .withMessage('Address must be between 5 and 200 characters'),
+  // body('location.coordinates')
+  //   .isArray({ min: 2, max: 2 })
+  //   .withMessage('Coordinates must be an array of [longitude, latitude]'),
   
-  body('location.coordinates')
-    .isArray({ min: 2, max: 2 })
-    .withMessage('Coordinates must be an array of [longitude, latitude]'),
-  
-  body('location.coordinates.*')
-    .isFloat()
-    .withMessage('Coordinates must be valid numbers'),
+  // body('location.coordinates.*')
+  //   .isFloat()
+  //   .withMessage('Coordinates must be valid numbers'),
   
   handleValidationErrors
 ];
